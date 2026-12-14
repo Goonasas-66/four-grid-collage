@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#e4002b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="四格拼圖">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>四格拼圖</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#efefef,#1b1b1b);--bar:light-dark(#fff,#151515);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden;
+  display:grid;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "stage" "sheet" "tabs"}
+@media(min-width:860px){body{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage sheet" "stage tabs"}}
+.top{grid-area:top;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));border-top:6px solid var(--red);background:var(--bar)}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;flex:1}
+h1 small{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-top:2px}
+.stage{grid-area:stage;background:var(--soft);display:grid;place-items:center;padding:12px;position:relative;overflow:hidden}
+canvas#cv{display:block;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sheet{grid-area:sheet;background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);overflow:auto;height:clamp(176px,33dvh,290px);padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left))}
+@media(min-width:860px){.sheet{height:auto;border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
+.panel[hidden]{display:none}.panel{display:grid;gap:12px;align-content:start}
+.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:860px){.tabs{border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
+.tabs button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font-size:12px;min-height:56px}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--red);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:42px;padding:6px 8px;font-size:15px}
+.seg button+button{border-left:2px solid var(--line)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.primary,.btn.primary{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;font-weight:800}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.lbl{font-size:13px;color:var(--mut);margin:0 0 -4px}
+label.rng{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.8em;align-items:center;gap:10px;min-height:40px}
+label.rng output{text-align:end;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:12px;padding:2px;background:var(--bg)}
+.sw{width:44px;height:44px;padding:0}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.big{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.cell-tools[hidden]{display:none}.cell-tools{display:grid;gap:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.sec{font-size:14px;line-height:1.6;margin:0;padding-inline-start:1.2em}.sec li{margin:3px 0}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;max-width:90%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:.92}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:16px;max-width:min(94vw,720px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>四格拼圖<small>🔒 照片只在本機處理，不上傳</small></h1>
+  <button class="primary" id="save">儲存</button>
+</header>
+<section class="stage" id="stage">
+  <canvas id="cv" aria-label="拼圖預覽：點空格選照片，拖曳照片可換順序"></canvas>
+  <div id="toast" role="status"></div>
+</section>
+<div class="sheet">
+  <div class="panel" id="p-photo">
+    <div class="row">
+      <label class="btn primary big">從相簿選 4 張<input type="file" id="pick" accept="image/*" multiple></label>
+      <button id="clear">清除</button>
+    </div>
+    <p class="lbl">拖曳照片時</p>
+    <div class="seg" id="mode"><button data-m="swap" aria-pressed="true">換順序</button><button data-m="pan" aria-pressed="false">移動畫面</button></div>
+    <div class="cell-tools" id="cellTools" hidden>
+      <p class="lbl" id="cellTitle">選取的格子</p>
+      <label class="rng">縮放<input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><output id="zoomO"></output></label>
+      <div class="row"><button id="replace">換照片</button><button id="recenter">置中</button><button id="remove">移除</button></div>
+    </div>
+    <input type="file" id="pickOne" accept="image/*">
+  </div>
+  <div class="panel" id="p-ratio" hidden>
+    <p class="lbl">比例</p>
+    <div class="seg" id="ratios"></div>
+    <p class="lbl">排法</p>
+    <div class="seg" id="layouts"></div>
+  </div>
+  <div class="panel" id="p-gap" hidden>
+    <label class="rng">間隔<input type="range" id="gap" min="0" max="10" step="0.1" value="1.5"><output id="gapO"></output></label>
+    <label class="rng">外框<input type="range" id="pad" min="0" max="10" step="0.1" value="1.5"><output id="padO"></output></label>
+    <label class="rng">圓角<input type="range" id="rad" min="0" max="10" step="0.1" value="0"><output id="radO"></output></label>
+    <div class="row">
+      <span style="width:4.5em">顏色</span>
+      <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="白色"></button>
+      <button class="sw" data-c="#000000" style="background:#000" aria-label="黑色"></button>
+      <button class="sw" data-c="#f3ebdd" style="background:#f3ebdd" aria-label="米色"></button>
+      <input type="color" id="col" value="#ffffff" aria-label="自訂顏色">
+    </div>
+  </div>
+  <div class="panel" id="p-safe" hidden>
+    <ul class="sec">
+      <li>照片在你的瀏覽器裡讀取、合成，<b>沒有任何上傳程式</b>。</li>
+      <li>頁面封鎖所有對外連線（<code>connect-src 'none'</code>），資料送不出去。</li>
+      <li>存出的 JPG 是重新繪製的，<b>不含 GPS 位置、拍攝時間、相機型號</b>。</li>
+      <li>不寫入 localStorage 或 cookie；按「清除」或關閉頁面就釋放照片。</li>
+      <li>不載入外部字型、統計或廣告程式。</li>
+      <li>加到主畫面後可<b>離線使用</b>，開飛航模式也能拼圖。</li>
+      <li>原始碼公開，任何人都能檢查：<a href="https://github.com/Goonasas-66/four-grid-collage" style="color:var(--red)">GitHub</a></li>
+    </ul>
+  </div>
+</div>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-p="p-photo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>照片</button>
+  <button role="tab" data-p="p-ratio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h10v12H4zM17 9h3v6h-3"/></svg>比例</button>
+  <button role="tab" data-p="p-gap" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>間隔</button>
+  <button role="tab" data-p="p-safe" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>安全</button>
+</nav>
+<dialog id="dlg">
+  <strong>長按（手機）或右鍵（電腦）圖片 → 儲存圖片</strong>
+  <img id="outImg" alt="完成的四格拼圖">
+  <div class="row"><a class="btn" id="dlA" download="collage.jpg" hidden>下載</a><button id="dlgClose">關閉</button></div>
+</dialog>
+<script>
+{
+const RATIOS=[['3:4',3,4],['4:3',4,3],['1:1',1,1],['16:9',16,9],['9:16',9,16]];
+const LAYOUTS=[['grid','田字'],['cols','直條'],['rows','橫條']];
+const S={ratio:0,layout:'grid',gap:1.5,pad:1.5,rad:0,color:'#ffffff',cells:[null,null,null,null],sel:-1,mode:'swap'};
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+let target=-1,downloads=null,drag=null;
+
+$('ratios').innerHTML=RATIOS.map((r,i)=>`<button data-i="${i}" aria-pressed="${i===S.ratio}">${r[0]}</button>`).join('');
+$('layouts').innerHTML=LAYOUTS.map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===S.layout}">${l[1]}</button>`).join('');
+
+function rects(W,H){
+  const g=W*S.gap/100*(S.layout==='grid'?1:.7),p=Math.min(W,H)*S.pad/100;
+  const iw=W-2*p,ih=H-2*p,out=[];
+  if(S.layout==='grid'){const cw=(iw-g)/2,ch=(ih-g)/2;for(let i=0;i<4;i++)out.push([p+(i%2)*(cw+g),p+Math.floor(i/2)*(ch+g),cw,ch]);}
+  else if(S.layout==='cols'){const cw=(iw-3*g)/4;for(let i=0;i<4;i++)out.push([p+i*(cw+g),p,cw,ih]);}
+  else{const ch=(ih-3*g)/4;for(let i=0;i<4;i++)out.push([p,p+i*(ch+g),iw,ch]);}
+  return out;
+}
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();if(c.roundRect&&r>0)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);}
+function geom(cell,w,h){
+  const im=cell.img,iw=im.width,ih=im.height,s=Math.max(w/iw,h/ih)*cell.z,dw=iw*s,dh=ih*s,ex=dw-w,ey=dh-h;
+  return {dw,dh,ex,ey,dx:-ex*(cell.ox+1)/2,dy:-ey*(cell.oy+1)/2};
+}
+function drawCell(c,cell,x,y,w,h,rad){
+  c.save();rr(c,x,y,w,h,rad);c.clip();const g=geom(cell,w,h);c.imageSmoothingQuality='high';c.drawImage(cell.img,x+g.dx,y+g.dy,g.dw,g.dh);c.restore();
+}
+function paint(c,W,H,preview){
+  c.save();c.fillStyle=S.color;c.fillRect(0,0,W,H);
+  const R=rects(W,H),rad=Math.min(W,H)*S.rad/100;
+  const lw=Math.max(3,W/160);
+  R.forEach(([x,y,w,h],i)=>{
+    const cell=S.cells[i];
+    if(cell){
+      drawCell(c,cell,x,y,w,h,rad);
+      if(preview&&drag&&drag.reorder&&drag.i===i){c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(255,255,255,.6)';c.fill();c.restore();}
+    }else if(preview){
+      c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(128,128,128,.18)';c.fill();
+      c.fillStyle='rgba(128,128,128,.9)';const f=Math.max(14,Math.min(w,h)*.1);
+      c.font=`700 ${f*1.4}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+      c.fillText('+',x+w/2,y+h/2-f*.6);c.font=`${Math.max(12,f*.5)}px system-ui,sans-serif`;c.fillText(`第 ${i+1} 格`,x+w/2,y+h/2+f*.7);c.restore();
+    }
+    if(preview){
+      const hot=(drag&&drag.reorder)?drag.over===i&&drag.over!==drag.i:i===S.sel;
+      if(hot){c.save();c.strokeStyle='#e4002b';c.lineWidth=lw;rr(c,x+lw/2,y+lw/2,w-lw,h-lw,rad);c.stroke();c.restore();}
+    }
+  });
+  if(preview&&drag&&drag.reorder){
+    const cell=S.cells[drag.i],[, ,w,h]=R[drag.i],k=.55,gw=w*k,gh=h*k;
+    c.save();c.globalAlpha=.88;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=16;
+    drawCell(c,cell,drag.px-gw/2,drag.py-gh/2,gw,gh,8);c.restore();
+  }
+  c.restore();
+}
+let CW=0,CH=0;
+function layoutCanvas(){
+  const [,rw,rh]=RATIOS[S.ratio];
+  const maxW=Math.max(100,stage.clientWidth-24),maxH=Math.max(100,stage.clientHeight-24);
+  let w=maxW,h=w*rh/rw;if(h>maxH){h=maxH;w=h*rw/rh;}
+  CW=Math.round(w);CH=Math.round(h);const d=window.devicePixelRatio||1;
+  cv.style.width=CW+'px';cv.style.height=CH+'px';cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);
+  draw();
+}
+function draw(){const d=cv.width/CW;ctx.setTransform(d,0,0,d,0,0);paint(ctx,CW,CH,true);syncUI();}
+function syncUI(){
+  $('gapO').textContent=S.gap.toFixed(1);$('padO').textContent=S.pad.toFixed(1);$('radO').textContent=S.rad.toFixed(1);
+  const c=S.cells[S.sel];$('cellTools').hidden=!c;
+  if(c){$('cellTitle').textContent=`第 ${S.sel+1} 格`;$('zoom').value=c.z;$('zoomO').textContent=c.z.toFixed(1)+'×';}
+  $('save').disabled=!S.cells.some(Boolean);
+}
+const ro=new ResizeObserver(layoutCanvas);ro.observe(stage);
+
+let tt=0;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.toggle('on',!!t);clearTimeout(tt);if(t)tt=setTimeout(()=>el.classList.remove('on'),2600);}
+
+async function load(file){
+  if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}}
+  const url=URL.createObjectURL(file);
+  try{const im=new Image();im.src=url;await im.decode();return im;}finally{URL.revokeObjectURL(url);}
+}
+function freeCell(c){if(c&&c.img&&c.img.close)c.img.close();}
+async function place(files,startAt){
+  let i=startAt,bad=0;
+  for(const f of files){
+    if(i<0){i=S.cells.findIndex(c=>!c);if(i<0)break;}
+    try{const img=await load(f);freeCell(S.cells[i]);S.cells[i]={img,z:1,ox:0,oy:0};}catch(e){bad++;}
+    i=-1;
+  }
+  draw();
+  return bad;
+}
+$('pick').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  if(fs.length>S.cells.filter(c=>!c).length){S.cells.forEach(freeCell);S.cells=[null,null,null,null];S.sel=-1;}
+  const bad=await place(fs.slice(0,4),-1);
+  toast(bad?`有 ${bad} 張讀不到（HEIC 請先轉成 JPG）`:fs.length>4?`選了 ${fs.length} 張，只用前 4 張`:'拖曳照片可以換順序');});
+$('pickOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&await place([f],target))toast('這張讀不到，請換 JPG 或 PNG');});
+function pickInto(i){target=i;S.sel=i;$('pickOne').click();}
+
+function segSel(box,b){for(const x of box.children)x.setAttribute('aria-pressed',x===b);}
+$('ratios').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ratio=+b.dataset.i;segSel($('ratios'),b);layoutCanvas();});
+$('layouts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.layout=b.dataset.l;segSel($('layouts'),b);draw();});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;segSel($('mode'),b);
+  toast(S.mode==='swap'?'拖曳照片到另一格就會交換':'拖曳照片可調整畫面位置');});
+for(const k of ['gap','pad','rad'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;draw();});
+$('col').addEventListener('input',e=>{S.color=e.target.value;draw();});
+document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{S.color=b.dataset.c;$('col').value=b.dataset.c;draw();}));
+$('zoom').addEventListener('input',e=>{const c=S.cells[S.sel];if(c){c.z=+e.target.value;draw();}});
+$('replace').addEventListener('click',()=>pickInto(S.sel));
+$('recenter').addEventListener('click',()=>{const c=S.cells[S.sel];if(c){c.z=1;c.ox=0;c.oy=0;draw();}});
+$('remove').addEventListener('click',()=>{freeCell(S.cells[S.sel]);S.cells[S.sel]=null;S.sel=-1;draw();});
+$('clear').addEventListener('click',()=>{S.cells.forEach(freeCell);S.cells=[null,null,null,null];S.sel=-1;closeOut();toast('已清除，照片已從記憶體釋放');draw();});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const x of document.querySelectorAll('.tabs button')){const on=x===b;x.setAttribute('aria-selected',on);$(x.dataset.p).hidden=!on;}});
+
+function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hitAt(x,y){return rects(CW,CH).findIndex(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);}
+cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e),i=hitAt(x,y);if(i<0)return;
+  drag={i,x:e.clientX,y:e.clientY,moved:false,reorder:false,over:i,px:x,py:y};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const c=S.cells[drag.i];if(!c)return;
+  const mx=e.clientX-drag.x,my=e.clientY-drag.y;if(!drag.moved&&Math.hypot(mx,my)<6)return;
+  drag.moved=true;const [x,y]=pos(e);
+  if(S.mode==='swap'){drag.reorder=true;drag.px=x;drag.py=y;drag.over=hitAt(x,y);draw();return;}
+  S.sel=drag.i;drag.x=e.clientX;drag.y=e.clientY;
+  const [, , w,h]=rects(CW,CH)[drag.i],g=geom(c,w,h);
+  if(g.ex>0.5)c.ox=Math.max(-1,Math.min(1,c.ox-2*mx/g.ex));
+  if(g.ey>0.5)c.oy=Math.max(-1,Math.min(1,c.oy-2*my/g.ey));draw();});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.reorder){if(d.over>=0&&d.over!==d.i){[S.cells[d.i],S.cells[d.over]]=[S.cells[d.over],S.cells[d.i]];S.sel=d.over;}draw();return;}
+  if(d.moved){draw();return;}
+  if(!S.cells[d.i])pickInto(d.i);else{S.sel=S.sel===d.i?-1:d.i;draw();}});
+cv.addEventListener('pointercancel',()=>{drag=null;draw();});
+cv.addEventListener('wheel',e=>{const [x,y]=pos(e),i=hitAt(x,y),c=S.cells[i];if(!c)return;e.preventDefault();S.sel=i;
+  c.z=Math.max(1,Math.min(4,c.z*(e.deltaY<0?1.06:1/1.06)));draw();},{passive:false});
+
+let outURL=null;
+function closeOut(){if($('dlg').open)$('dlg').close();if(outURL){URL.revokeObjectURL(outURL);outURL=null;}$('outImg').removeAttribute('src');}
+$('dlgClose').addEventListener('click',closeOut);
+$('save').addEventListener('click',async()=>{
+  const [,rw,rh]=RATIOS[S.ratio],L=3000,W=rw>=rh?L:Math.round(L*rw/rh),H=rw>=rh?Math.round(L*rh/rw):L;
+  const oc=document.createElement('canvas');oc.width=W;oc.height=H;paint(oc.getContext('2d'),W,H,false);
+  const blob=await new Promise(r=>oc.toBlob(r,'image/jpeg',.92));oc.width=oc.height=0;
+  if(!blob){toast('產生圖片失敗，請再試一次');return;}
+  const name=`四格拼圖_${RATIOS[S.ratio][0].replace(':','x')}.jpg`;
+  const file=new File([blob],name,{type:'image/jpeg'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});toast('選「儲存影像」即可存到相簿');return;}
+    catch(err){if(err&&err.name==='AbortError'){toast('已取消');return;}}
+  }
+  closeOut();outURL=URL.createObjectURL(blob);$('outImg').src=outURL;
+  const a=$('dlA');a.hidden=false;a.href=outURL;a.download=name;
+  if(!matchMedia('(pointer:coarse)').matches){a.click();toast('已下載 '+name);return;}
+  $('dlg').showModal();
+});
+
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+layoutCanvas();
+}
+</script>
+</body>
+</html>
