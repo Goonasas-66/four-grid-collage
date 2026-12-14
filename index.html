@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
+<style id="antiFrame">body{display:none!important}</style>
+<script>
+// 防點擊劫持：只有在自己的分頁裡才顯示畫面；被別的網站嵌入框框時，不顯示任何操作介面。
+if(window.top===window.self){document.getElementById('antiFrame').remove();}
+else{
+  try{window.top.location.replace(window.self.location.href);}catch(e){}
+  document.addEventListener('DOMContentLoaded',function(){
+    var s=document.getElementById('antiFrame');if(s)s.remove();
+    document.body.innerHTML='';document.body.style.cssText='display:block;font:16px/1.6 system-ui,sans-serif;padding:24px';
+    var p=document.createElement('p');p.textContent='為了安全，四格拼圖不能在其他網站裡開啟。';
+    var a=document.createElement('a');a.href=window.self.location.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='在新分頁開啟四格拼圖';
+    document.body.append(p,a);
+  });
+}
+</script>
 <meta name="theme-color" content="#e4002b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -128,7 +143,8 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
   <div class="row"><a class="btn" id="dlA" download="collage.jpg" hidden>下載</a><button id="dlgClose">關閉</button></div>
 </dialog>
 <script>
-{
+main:{
+if(window.top!==window.self)break main;
 const RATIOS=[['3:4',3,4],['4:3',4,3],['1:1',1,1],['16:9',16,9],['9:16',9,16]];
 const LAYOUTS=[['grid','田字'],['cols','直條'],['rows','橫條']];
 const S={ratio:0,layout:'grid',gap:1.5,pad:1.5,rad:0,color:'#ffffff',cells:[null,null,null,null],sel:-1,mode:'swap'};
