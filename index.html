@@ -45,7 +45,7 @@ canvas#cv{display:block;touch-action:none;cursor:pointer;user-select:none;-webki
 .sheet{grid-area:sheet;background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);overflow:auto;height:clamp(176px,33dvh,290px);padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left))}
 @media(min-width:860px){.sheet{height:auto;border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .panel[hidden]{display:none}.panel{display:grid;gap:12px;align-content:start}
-.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:860px){.tabs{border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .tabs button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font-size:12px;min-height:56px}
 .tabs button svg{width:24px;height:24px}
@@ -92,12 +92,10 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
       <label class="btn primary big">從相簿選 4 張<input type="file" id="pick" accept="image/*" multiple></label>
       <button id="clear">清除</button>
     </div>
-    <p class="lbl">拖曳照片時</p>
-    <div class="seg" id="mode"><button data-m="swap" aria-pressed="true">換順序</button><button data-m="pan" aria-pressed="false">移動畫面</button></div>
     <div class="cell-tools" id="cellTools" hidden>
       <p class="lbl" id="cellTitle">選取的格子</p>
       <label class="rng">縮放<input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><output id="zoomO"></output></label>
-      <div class="row"><button id="replace">換照片</button><button id="recenter">置中</button><button id="remove">移除</button></div>
+      <div class="row"><button id="replace">換照片</button><button id="recenter">還原大小</button><button id="remove">移除</button></div>
     </div>
     <input type="file" id="pickOne" accept="image/*">
   </div>
@@ -119,23 +117,11 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
       <input type="color" id="col" value="#ffffff" aria-label="自訂顏色">
     </div>
   </div>
-  <div class="panel" id="p-safe" hidden>
-    <ul class="sec">
-      <li>照片在你的瀏覽器裡讀取、合成，<b>沒有任何上傳程式</b>。</li>
-      <li>頁面封鎖所有對外連線（<code>connect-src 'none'</code>），資料送不出去。</li>
-      <li>存出的 JPG 是重新繪製的，<b>不含 GPS 位置、拍攝時間、相機型號</b>。</li>
-      <li>不寫入 localStorage 或 cookie；按「清除」或關閉頁面就釋放照片。</li>
-      <li>不載入外部字型、統計或廣告程式。</li>
-      <li>加到主畫面後可<b>離線使用</b>，開飛航模式也能拼圖。</li>
-      <li>原始碼公開，任何人都能檢查：<a href="https://github.com/Goonasas-66/four-grid-collage" style="color:var(--red)">GitHub</a></li>
-    </ul>
-  </div>
 </div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-p="p-photo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>照片</button>
   <button role="tab" data-p="p-ratio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h10v12H4zM17 9h3v6h-3"/></svg>比例</button>
   <button role="tab" data-p="p-gap" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>間隔</button>
-  <button role="tab" data-p="p-safe" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>安全</button>
 </nav>
 <dialog id="dlg">
   <strong>長按（手機）或右鍵（電腦）圖片 → 儲存圖片</strong>
@@ -147,7 +133,7 @@ main:{
 if(window.top!==window.self)break main;
 const RATIOS=[['3:4',3,4],['4:3',4,3],['1:1',1,1],['16:9',16,9],['9:16',9,16]];
 const LAYOUTS=[['grid','田字'],['cols','直條'],['rows','橫條']];
-const S={ratio:0,layout:'grid',gap:1.5,pad:1.5,rad:0,color:'#ffffff',cells:[null,null,null,null],sel:-1,mode:'swap'};
+const S={ratio:0,layout:'grid',gap:1.5,pad:1.5,rad:0,color:'#ffffff',cells:[null,null,null,null],sel:-1};
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 let target=-1,downloads=null,drag=null;
@@ -245,8 +231,6 @@ function pickInto(i){target=i;S.sel=i;$('pickOne').click();}
 function segSel(box,b){for(const x of box.children)x.setAttribute('aria-pressed',x===b);}
 $('ratios').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ratio=+b.dataset.i;segSel($('ratios'),b);layoutCanvas();});
 $('layouts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.layout=b.dataset.l;segSel($('layouts'),b);draw();});
-$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;segSel($('mode'),b);
-  toast(S.mode==='swap'?'拖曳照片到另一格就會交換':'拖曳照片可調整畫面位置');});
 for(const k of ['gap','pad','rad'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;draw();});
 $('col').addEventListener('input',e=>{S.color=e.target.value;draw();});
 document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{S.color=b.dataset.c;$('col').value=b.dataset.c;draw();}));
@@ -265,11 +249,7 @@ cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e),i=hitAt(x,y);if(i<0)ret
 cv.addEventListener('pointermove',e=>{if(!drag)return;const c=S.cells[drag.i];if(!c)return;
   const mx=e.clientX-drag.x,my=e.clientY-drag.y;if(!drag.moved&&Math.hypot(mx,my)<6)return;
   drag.moved=true;const [x,y]=pos(e);
-  if(S.mode==='swap'){drag.reorder=true;drag.px=x;drag.py=y;drag.over=hitAt(x,y);draw();return;}
-  S.sel=drag.i;drag.x=e.clientX;drag.y=e.clientY;
-  const [, , w,h]=rects(CW,CH)[drag.i],g=geom(c,w,h);
-  if(g.ex>0.5)c.ox=Math.max(-1,Math.min(1,c.ox-2*mx/g.ex));
-  if(g.ey>0.5)c.oy=Math.max(-1,Math.min(1,c.oy-2*my/g.ey));draw();});
+  drag.reorder=true;drag.px=x;drag.py=y;drag.over=hitAt(x,y);draw();});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
   if(d.reorder){if(d.over>=0&&d.over!==d.i){[S.cells[d.i],S.cells[d.over]]=[S.cells[d.over],S.cells[d.i]];S.sel=d.over;}draw();return;}
   if(d.moved){draw();return;}
