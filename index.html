@@ -30,8 +30,10 @@ else{
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>四格拼圖</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#efefef,#1b1b1b);--bar:light-dark(#fff,#151515);--red:#e4002b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#666;--line:#111;--soft:#efefef;--bar:#fff;--red:#e4002b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e0e0e;--ink:#f2f2f2;--mut:#a5a5a5;--line:#f2f2f2;--soft:#1b1b1b;--bar:#151515}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#111;--mut:#666;--line:#111;--soft:#efefef;--bar:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0e;--ink:#f2f2f2;--mut:#a5a5a5;--line:#f2f2f2;--soft:#1b1b1b;--bar:#151515}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden;
@@ -60,7 +62,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
 .lbl{font-size:13px;color:var(--mut);margin:0 0 -4px}
-label.rng{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.8em;align-items:center;gap:10px;min-height:40px}
+label.rng{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.8em;align-items:center;gap:10px;min-height:40px}
 label.rng output{text-align:end;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
 input[type=range]{width:100%;accent-color:var(--red);height:32px}
 input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:12px;padding:2px;background:var(--bg)}
@@ -83,7 +85,7 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
   <button class="primary" id="save">儲存</button>
 </header>
 <section class="stage" id="stage">
-  <canvas id="cv" aria-label="拼圖預覽：點空格選照片，拖曳照片可換順序"></canvas>
+  <canvas id="cv" aria-label="拼圖預覽：點空格選照片；拖曳移動位置，長按再拖換順序，雙指縮放"></canvas>
   <div id="toast" role="status"></div>
 </section>
 <div class="sheet">
@@ -92,10 +94,11 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
       <label class="btn primary big">從相簿選 4 張<input type="file" id="pick" accept="image/*" multiple></label>
       <button id="clear">清除</button>
     </div>
+    <p class="lbl">拖曳：移動位置　長按再拖：換順序　雙指：縮放</p>
     <div class="cell-tools" id="cellTools" hidden>
       <p class="lbl" id="cellTitle">選取的格子</p>
       <label class="rng">縮放<input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><output id="zoomO"></output></label>
-      <div class="row"><button id="replace">換照片</button><button id="recenter">還原大小</button><button id="remove">移除</button></div>
+      <div class="row"><button id="replace">換照片</button><button id="recenter">還原</button><button id="remove">移除</button></div>
     </div>
     <input type="file" id="pickOne" accept="image/*">
   </div>
@@ -136,13 +139,13 @@ const LAYOUTS=[['grid','田字'],['cols','直條'],['rows','橫條']];
 const S={ratio:0,layout:'grid',gap:1.5,pad:1.5,rad:0,color:'#ffffff',cells:[null,null,null,null],sel:-1};
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
-let target=-1,downloads=null,drag=null;
+let target=-1,gs=null,raf=0;
 
 $('ratios').innerHTML=RATIOS.map((r,i)=>`<button data-i="${i}" aria-pressed="${i===S.ratio}">${r[0]}</button>`).join('');
 $('layouts').innerHTML=LAYOUTS.map(l=>`<button data-l="${l[0]}" aria-pressed="${l[0]===S.layout}">${l[1]}</button>`).join('');
 
 function rects(W,H){
-  const g=W*S.gap/100*(S.layout==='grid'?1:.7),p=Math.min(W,H)*S.pad/100;
+  const m=Math.min(W,H),g=m*S.gap/100,p=m*S.pad/100;
   const iw=W-2*p,ih=H-2*p,out=[];
   if(S.layout==='grid'){const cw=(iw-g)/2,ch=(ih-g)/2;for(let i=0;i<4;i++)out.push([p+(i%2)*(cw+g),p+Math.floor(i/2)*(ch+g),cw,ch]);}
   else if(S.layout==='cols'){const cw=(iw-3*g)/4;for(let i=0;i<4;i++)out.push([p+i*(cw+g),p,cw,ih]);}
@@ -165,7 +168,7 @@ function paint(c,W,H,preview){
     const cell=S.cells[i];
     if(cell){
       drawCell(c,cell,x,y,w,h,rad);
-      if(preview&&drag&&drag.reorder&&drag.i===i){c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(255,255,255,.6)';c.fill();c.restore();}
+      if(preview&&gs&&gs.type==='swap'&&gs.i===i){c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(255,255,255,.6)';c.fill();c.restore();}
     }else if(preview){
       c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(128,128,128,.18)';c.fill();
       c.fillStyle='rgba(128,128,128,.9)';const f=Math.max(14,Math.min(w,h)*.1);
@@ -173,14 +176,14 @@ function paint(c,W,H,preview){
       c.fillText('+',x+w/2,y+h/2-f*.6);c.font=`${Math.max(12,f*.5)}px system-ui,sans-serif`;c.fillText(`第 ${i+1} 格`,x+w/2,y+h/2+f*.7);c.restore();
     }
     if(preview){
-      const hot=(drag&&drag.reorder)?drag.over===i&&drag.over!==drag.i:i===S.sel;
+      const hot=(gs&&gs.type==='swap')?gs.over===i&&gs.over!==gs.i:i===S.sel;
       if(hot){c.save();c.strokeStyle='#e4002b';c.lineWidth=lw;rr(c,x+lw/2,y+lw/2,w-lw,h-lw,rad);c.stroke();c.restore();}
     }
   });
-  if(preview&&drag&&drag.reorder){
-    const cell=S.cells[drag.i],[, ,w,h]=R[drag.i],k=.55,gw=w*k,gh=h*k;
+  if(preview&&gs&&gs.type==='swap'){
+    const cell=S.cells[gs.i],[, ,w,h]=R[gs.i],k=.55,gw=w*k,gh=h*k;
     c.save();c.globalAlpha=.88;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=16;
-    drawCell(c,cell,drag.px-gw/2,drag.py-gh/2,gw,gh,8);c.restore();
+    drawCell(c,cell,gs.px-gw/2,gs.py-gh/2,gw,gh,8);c.restore();
   }
   c.restore();
 }
@@ -191,11 +194,13 @@ function layoutCanvas(){
   let w=maxW,h=w*rh/rw;if(h>maxH){h=maxH;w=h*rw/rh;}
   CW=Math.round(w);CH=Math.round(h);const d=window.devicePixelRatio||1;
   cv.style.width=CW+'px';cv.style.height=CH+'px';cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);
-  draw();
+  drawNow();
 }
-function draw(){const d=cv.width/CW;ctx.setTransform(d,0,0,d,0,0);paint(ctx,CW,CH,true);syncUI();}
+function drawNow(){cancelAnimationFrame(raf);raf=0;const d=cv.width/CW;ctx.setTransform(d,0,0,d,0,0);paint(ctx,CW,CH,true);syncUI();}
+function draw(){if(!raf)raf=requestAnimationFrame(drawNow);} // 手指移動時每個畫面只重畫一次
+function outSize(){const [,rw,rh]=RATIOS[S.ratio],L=3000;return rw>=rh?[L,Math.round(L*rh/rw)]:[Math.round(L*rw/rh),L];}
 function syncUI(){
-  $('gapO').textContent=S.gap.toFixed(1);$('padO').textContent=S.pad.toFixed(1);$('radO').textContent=S.rad.toFixed(1);
+  const om=Math.min(...outSize());for(const k of ['gap','pad','rad'])$(k+'O').textContent=Math.round(om*S[k]/100)+' px';
   const c=S.cells[S.sel];$('cellTools').hidden=!c;
   if(c){$('cellTitle').textContent=`第 ${S.sel+1} 格`;$('zoom').value=c.z;$('zoomO').textContent=c.z.toFixed(1)+'×';}
   $('save').disabled=!S.cells.some(Boolean);
@@ -205,27 +210,34 @@ const ro=new ResizeObserver(layoutCanvas);ro.observe(stage);
 let tt=0;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.toggle('on',!!t);clearTimeout(tt);if(t)tt=setTimeout(()=>el.classList.remove('on'),2600);}
 
+const MAXSIDE=4000; // 先縮小大張照片，避免手機記憶體不足而當掉
 async function load(file){
-  if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}}
-  const url=URL.createObjectURL(file);
-  try{const im=new Image();im.src=url;await im.decode();return im;}finally{URL.revokeObjectURL(url);}
+  let src;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'});}
+  catch(e){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();src=im;}finally{URL.revokeObjectURL(url);}}
+  const w=src.width,h=src.height,k=Math.min(1,MAXSIDE/Math.max(w,h));
+  if(k===1)return src;
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
+  if(src.close)src.close();
+  try{const b=await createImageBitmap(c);c.width=c.height=0;return b;}catch(e){return c;}
 }
-function freeCell(c){if(c&&c.img&&c.img.close)c.img.close();}
-async function place(files,startAt){
-  let i=startAt,bad=0;
-  for(const f of files){
-    if(i<0){i=S.cells.findIndex(c=>!c);if(i<0)break;}
-    try{const img=await load(f);freeCell(S.cells[i]);S.cells[i]={img,z:1,ox:0,oy:0};}catch(e){bad++;}
-    i=-1;
+function freeCell(c){if(!c||!c.img)return;if(c.img.close)c.img.close();else if(c.img.getContext)c.img.width=0;}
+async function place(files,idxs){
+  let bad=0;if(files.length>1)toast('讀取中…');
+  for(let n=0;n<files.length&&n<idxs.length;n++){const i=idxs[n];
+    try{const img=await load(files[n]);freeCell(S.cells[i]);S.cells[i]={img,z:1,ox:0,oy:0};}catch(e){bad++;}
   }
   draw();
   return bad;
 }
-$('pick').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
-  if(fs.length>S.cells.filter(c=>!c).length){S.cells.forEach(freeCell);S.cells=[null,null,null,null];S.sel=-1;}
-  const bad=await place(fs.slice(0,4),-1);
-  toast(bad?`有 ${bad} 張讀不到（HEIC 請先轉成 JPG）`:fs.length>4?`選了 ${fs.length} 張，只用前 4 張`:'拖曳照片可以換順序');});
-$('pickOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&await place([f],target))toast('這張讀不到，請換 JPG 或 PNG');});
+$('pick').addEventListener('change',async e=>{const fs=[...e.target.files].slice(0,4),total=e.target.files.length;e.target.value='';if(!fs.length)return;
+  // 選 4 張就整組換掉；選比較少就先補空格，再從目前選取的格子開始換
+  const empty=[0,1,2,3].filter(i=>!S.cells[i]),st=S.sel>=0?S.sel:0,filled=[0,1,2,3].map(k=>(st+k)%4).filter(i=>S.cells[i]);
+  const idxs=fs.length>=4?[0,1,2,3]:[...empty,...filled];
+  const bad=await place(fs,idxs);
+  toast(bad?`有 ${bad} 張讀不到（HEIC 請先轉成 JPG）`:total>4?`選了 ${total} 張，只用前 4 張`:'拖曳移動位置・長按再拖換順序');});
+$('pickOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&await place([f],[target]))toast('這張讀不到，請換 JPG 或 PNG');});
 function pickInto(i){target=i;S.sel=i;$('pickOne').click();}
 
 function segSel(box,b){for(const x of box.children)x.setAttribute('aria-pressed',x===b);}
@@ -244,25 +256,43 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 
 function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function hitAt(x,y){return rects(CW,CH).findIndex(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);}
-cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e),i=hitAt(x,y);if(i<0)return;
-  drag={i,x:e.clientX,y:e.clientY,moved:false,reorder:false,over:i,px:x,py:y};cv.setPointerCapture(e.pointerId);});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const c=S.cells[drag.i];if(!c)return;
-  const mx=e.clientX-drag.x,my=e.clientY-drag.y;if(!drag.moved&&Math.hypot(mx,my)<6)return;
-  drag.moved=true;const [x,y]=pos(e);
-  drag.reorder=true;drag.px=x;drag.py=y;drag.over=hitAt(x,y);draw();});
-cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
-  if(d.reorder){if(d.over>=0&&d.over!==d.i){[S.cells[d.i],S.cells[d.over]]=[S.cells[d.over],S.cells[d.i]];S.sel=d.over;}draw();return;}
-  if(d.moved){draw();return;}
-  if(!S.cells[d.i])pickInto(d.i);else{S.sel=S.sel===d.i?-1:d.i;draw();}});
-cv.addEventListener('pointercancel',()=>{drag=null;draw();});
-cv.addEventListener('wheel',e=>{const [x,y]=pos(e),i=hitAt(x,y),c=S.cells[i];if(!c)return;e.preventDefault();S.sel=i;
+// 手勢：單指拖曳＝移動位置；長按後拖曳＝換順序；雙指＝縮放；輕點＝選取／選照片
+const pts=new Map();
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function lift(){if(!gs||gs.type!=='press'||!S.cells[gs.i])return;
+  gs.type='swap';gs.px=gs.lx;gs.py=gs.ly;gs.over=gs.i;S.sel=-1;
+  try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}draw();}
+cv.addEventListener('pointerdown',e=>{const p=pos(e);pts.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  if(pts.size===1){const i=hitAt(...p);gs=i<0?null:{type:'press',i,sx:p[0],sy:p[1],lx:p[0],ly:p[1],t:setTimeout(lift,380)};return;}
+  if(pts.size===2&&gs&&gs.type!=='swap'&&S.cells[gs.i]){clearTimeout(gs.t);const [a,b]=[...pts.values()];
+    gs={type:'pinch',i:gs.i,d0:Math.max(1,dist(a,b)),z0:S.cells[gs.i].z};S.sel=gs.i;draw();}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pos(e);pts.set(e.pointerId,p);if(!gs)return;
+  const c=S.cells[gs.i];
+  if(gs.type==='pinch'){if(pts.size<2||!c)return;const [a,b]=[...pts.values()];c.z=Math.max(1,Math.min(4,gs.z0*dist(a,b)/gs.d0));draw();return;}
+  if(gs.type==='press'){if(dist(p,[gs.sx,gs.sy])<8){gs.lx=p[0];gs.ly=p[1];return;}
+    clearTimeout(gs.t);if(!c){gs=null;return;}gs.type='pan';S.sel=gs.i;}
+  if(gs.type==='pan'){const [, ,w,h]=rects(CW,CH)[gs.i],m=geom(c,w,h),mx=p[0]-gs.lx,my=p[1]-gs.ly;gs.lx=p[0];gs.ly=p[1];
+    if(m.ex>0.5)c.ox=Math.max(-1,Math.min(1,c.ox-2*mx/m.ex));
+    if(m.ey>0.5)c.oy=Math.max(-1,Math.min(1,c.oy-2*my/m.ey));draw();}
+  else if(gs.type==='swap'){gs.px=p[0];gs.py=p[1];gs.over=hitAt(...p);draw();}});
+function endPointer(e){pts.delete(e.pointerId);if(!gs)return;
+  if(gs.type==='pinch'){if(!pts.size)gs=null;return;}
+  clearTimeout(gs.t);const d=gs;gs=null;
+  if(e.type==='pointercancel'){draw();return;}
+  if(d.type==='swap'){if(d.over>=0&&d.over!==d.i){[S.cells[d.i],S.cells[d.over]]=[S.cells[d.over],S.cells[d.i]];S.sel=d.over;}draw();return;}
+  if(d.type==='press'){if(!S.cells[d.i])pickInto(d.i);else S.sel=S.sel===d.i?-1:d.i;}
+  draw();}
+cv.addEventListener('pointerup',endPointer);
+cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{const i=hitAt(...pos(e)),c=S.cells[i];if(!c)return;e.preventDefault();S.sel=i;
   c.z=Math.max(1,Math.min(4,c.z*(e.deltaY<0?1.06:1/1.06)));draw();},{passive:false});
 
 let outURL=null;
 function closeOut(){if($('dlg').open)$('dlg').close();if(outURL){URL.revokeObjectURL(outURL);outURL=null;}$('outImg').removeAttribute('src');}
 $('dlgClose').addEventListener('click',closeOut);
 $('save').addEventListener('click',async()=>{
-  const [,rw,rh]=RATIOS[S.ratio],L=3000,W=rw>=rh?L:Math.round(L*rw/rh),H=rw>=rh?Math.round(L*rh/rw):L;
+  const [W,H]=outSize();
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;paint(oc.getContext('2d'),W,H,false);
   const blob=await new Promise(r=>oc.toBlob(r,'image/jpeg',.92));oc.width=oc.height=0;
   if(!blob){toast('產生圖片失敗，請再試一次');return;}
