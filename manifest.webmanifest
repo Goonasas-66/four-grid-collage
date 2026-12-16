@@ -1,14 +1,14 @@
 {
-  "name": "四格拼圖",
-  "short_name": "四格拼圖",
-  "description": "在手機上本機合成四格拼圖，照片不上傳。",
+  "name": "四格日",
+  "short_name": "四格日",
+  "description": "把今天拼成一張：4 張照片加上日期，照片不上傳。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#e4002b",
+  "theme_color": "#ffffff",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
