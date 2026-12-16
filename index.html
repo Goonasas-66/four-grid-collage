@@ -92,7 +92,7 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
   <button class="primary" id="save">儲存</button>
 </header>
 <section class="stage" id="stage">
-  <canvas id="cv" aria-label="拼圖預覽：點空格選照片；拖曳移動位置，長按再拖換順序，雙指縮放；日期也可以直接拖動"></canvas>
+  <canvas id="cv" aria-label="拼圖預覽：點空格選照片；拖曳移動位置，長按再拖換順序，雙指縮放；日期也可以直接拖動、雙指縮放"></canvas>
   <div id="toast" role="status"></div>
 </section>
 <div class="sheet">
@@ -139,7 +139,7 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
         <button class="dsw sw" data-c="#ff8a1f" style="background:#ff8a1f" aria-label="日期橘色"></button>
         <input type="color" id="dcol" value="#ffffff" aria-label="自訂日期顏色">
       </div>
-      <p class="lbl">位置（也可以直接在圖上用手指拖動日期）</p>
+      <p class="lbl">位置（也可以直接在圖上拖動日期，雙指縮放大小）</p>
       <div class="seg" id="dpos"></div>
     </div>
   </div>
@@ -206,7 +206,7 @@ function paint(c,W,H,preview){
   });
   const box=drawDate(c,W,H,D,Math.min(W,H)*(S.pad/100+.035));
   if(preview){dBox=box;
-    if(box&&gs&&gs.type==='date'){c.save();c.setLineDash([6,4]);c.lineWidth=2;const q=[box.x-6,box.y-6,box.w+12,box.h+12];
+    if(box&&gs&&(gs.type==='date'||gs.type==='datepinch')){c.save();c.setLineDash([6,4]);c.lineWidth=2;const q=[box.x-6,box.y-6,box.w+12,box.h+12];
       c.strokeStyle='#fff';c.strokeRect(...q);c.lineDashOffset=5;c.strokeStyle='#e4002b';c.strokeRect(...q);c.restore();}}
   if(preview&&gs&&gs.type==='swap'){
     const cell=S.cells[gs.i],[, ,w,h]=R[gs.i],k=.55,gw=w*k,gh=h*k;
@@ -354,9 +354,10 @@ function drawDate(c,W,H,o,edge){
 }
 $('dsty').innerHTML=DSTY.map(s=>`<button data-s="${s[0]}" aria-pressed="${s[0]===D.style}"><canvas width="240" height="156"></canvas>${s[1]}</button>`).join('');
 $('dpos').innerHTML=DPOS.map(p=>`<button data-v="${p[0]}" aria-pressed="${p[0]===D.pos}">${p[1]}</button>`).join('');
+function syncSize(){$('dsizeO').textContent=Math.round(Math.min(...outSize())*D.size/100)+' px';}
 function syncDate(){
   const [y,mo,da]=ymd();$('dval').value=`${y}-${p2(mo)}-${p2(da)}`;$('dcol').value=D.color;
-  $('dateOpts').hidden=D.style==='none';$('dsizeO').textContent=Math.round(Math.min(...outSize())*D.size/100)+' px';
+  $('dateOpts').hidden=D.style==='none';syncSize();
   DSTY.forEach((s,i)=>{const b=$('dsty').children[i],c=b.firstChild.getContext('2d');b.setAttribute('aria-pressed',s[0]===D.style);
     c.fillStyle='#5d6b73';c.fillRect(0,0,240,156);
     if(s[0]==='none'){c.strokeStyle='#fff';c.lineWidth=8;c.beginPath();c.arc(120,78,34,0,7);c.moveTo(96,102);c.lineTo(144,54);c.stroke();}
@@ -368,18 +369,26 @@ $('dsty').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('dpos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.pos=b.dataset.v;D.at=null;segSel($('dpos'),b);draw();});
 $('dval').addEventListener('change',e=>{D.val=e.target.value;dateChanged();});
 $('dtoday').addEventListener('click',()=>{D.val='';dateChanged();});
-$('dsize').addEventListener('input',e=>{D.size=+e.target.value;$('dsizeO').textContent=Math.round(Math.min(...outSize())*D.size/100)+' px';draw();});
+$('dsize').addEventListener('input',e=>{D.size=+e.target.value;syncSize();draw();});
 $('dcol').addEventListener('input',e=>{D.color=e.target.value;dateChanged();});
 document.querySelectorAll('.dsw').forEach(b=>b.addEventListener('click',()=>{D.color=b.dataset.c;dateChanged();}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dateChanged();}); // 隔天再打開會換成新的今天
 
 function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function hitAt(x,y){return rects(CW,CH).findIndex(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);}
-// 手勢：按在日期上拖曳＝移動日期；單指拖曳＝移動位置；長按後拖曳＝換順序；雙指＝縮放；輕點＝選取／選照片
+// 手勢：按在日期上拖曳＝移動日期，雙指夾住日期＝縮放日期；單指拖曳＝移動位置；長按後拖曳＝換順序；雙指＝縮放；輕點＝選取／選照片
 const pts=new Map();
 function onDate([x,y]){if(!dBox)return false;const b=dBox,ax=Math.max(6,(44-b.w)/2),ay=Math.max(6,(44-b.h)/2); // 至少 44px，手指才按得到
   return x>=b.x-ax&&x<=b.x+b.w+ax&&y>=b.y-ay&&y<=b.y+b.h+ay;}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const frac=(v,t)=>t>0?Math.max(0,Math.min(1,v/t)):.5;
+const probe=document.createElement('canvas').getContext('2d'); // 只用來量日期大小，不顯示
+function pinchDate(a,b){const g=gs,q=mid(a,b);
+  D.size=Math.round(Math.max(3,Math.min(12,g.s0*dist(a,b)/g.d0))*10)/10;
+  const n=drawDate(probe,CW,CH,D,Math.min(CW,CH)*(S.pad/100+.035)); // 以日期中心縮放，並跟著兩指移動
+  D.at=[frac(g.cx+q[0]-g.q0[0]-n.w/2-n.m,n.tx),frac(g.cy+q[1]-g.q0[1]-n.h/2-n.m,n.ty)];
+  $('dsize').value=D.size;syncSize();draw();}
 function lift(){if(!gs||gs.type!=='press'||!S.cells[gs.i])return;
   gs.type='swap';gs.px=gs.lx;gs.py=gs.ly;gs.over=gs.i;S.sel=-1;
   try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}draw();}
@@ -387,14 +396,18 @@ cv.addEventListener('pointerdown',e=>{const p=pos(e);pts.set(e.pointerId,p);try{
   if(pts.size===1){const i=hitAt(...p);
     if(onDate(p)){gs={type:'press',date:true,i,sx:p[0],sy:p[1],gx:p[0]-dBox.x,gy:p[1]-dBox.y};return;}
     gs=i<0?null:{type:'press',i,sx:p[0],sy:p[1],lx:p[0],ly:p[1],t:setTimeout(lift,380)};return;}
-  if(pts.size===2&&gs&&gs.type!=='swap'&&gs.type!=='date'&&S.cells[gs.i]){clearTimeout(gs.t);const [a,b]=[...pts.values()];
+  if(pts.size===2&&!(gs&&gs.type==='swap')){const [a,b]=[...pts.values()];
+    if((gs&&(gs.date||gs.type==='date'))||onDate(a)||onDate(b)||onDate(mid(a,b))){if(gs)clearTimeout(gs.t);if(!dBox)return;
+      gs={type:'datepinch',d0:Math.max(1,dist(a,b)),s0:D.size,q0:mid(a,b),cx:dBox.x+dBox.w/2,cy:dBox.y+dBox.h/2};S.sel=-1;segSel($('dpos'),null);draw();return;}}
+  if(pts.size===2&&gs&&gs.type!=='swap'&&S.cells[gs.i]){clearTimeout(gs.t);const [a,b]=[...pts.values()];
     gs={type:'pinch',i:gs.i,d0:Math.max(1,dist(a,b)),z0:S.cells[gs.i].z};S.sel=gs.i;draw();}});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pos(e);pts.set(e.pointerId,p);if(!gs)return;
+  if(gs.type==='datepinch'){if(pts.size>1)pinchDate(...pts.values());return;}
   const c=S.cells[gs.i];
   if(gs.type==='pinch'){if(pts.size<2||!c)return;const [a,b]=[...pts.values()];c.z=Math.max(1,Math.min(4,gs.z0*dist(a,b)/gs.d0));draw();return;}
   if(gs.type==='press'&&gs.date){if(dist(p,[gs.sx,gs.sy])<5)return;gs.type='date';S.sel=-1;segSel($('dpos'),null);}
-  if(gs.type==='date'){const f=(v,t)=>t>0?Math.max(0,Math.min(1,v/t)):.5;
-    D.at=[f(p[0]-gs.gx-dBox.m,dBox.tx),f(p[1]-gs.gy-dBox.m,dBox.ty)];draw();return;}
+  if(gs.type==='date'){
+    D.at=[frac(p[0]-gs.gx-dBox.m,dBox.tx),frac(p[1]-gs.gy-dBox.m,dBox.ty)];draw();return;}
   if(gs.type==='press'){if(dist(p,[gs.sx,gs.sy])<8){gs.lx=p[0];gs.ly=p[1];return;}
     clearTimeout(gs.t);if(!c){gs=null;return;}gs.type='pan';S.sel=gs.i;}
   if(gs.type==='pan'){const [, ,w,h]=rects(CW,CH)[gs.i],m=geom(c,w,h),mx=p[0]-gs.lx,my=p[1]-gs.ly;gs.lx=p[0];gs.ly=p[1];
@@ -402,7 +415,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=po
     if(m.ey>0.5)c.oy=Math.max(-1,Math.min(1,c.oy-2*my/m.ey));draw();}
   else if(gs.type==='swap'){gs.px=p[0];gs.py=p[1];gs.over=hitAt(...p);draw();}});
 function endPointer(e){pts.delete(e.pointerId);if(!gs)return;
-  if(gs.type==='pinch'){if(!pts.size)gs=null;return;}
+  if(gs.type==='pinch'||gs.type==='datepinch'){if(!pts.size){gs=null;draw();}return;}
   clearTimeout(gs.t);const d=gs;gs=null;
   if(e.type==='pointercancel'){draw();return;}
   if(d.type==='swap'){if(d.over>=0&&d.over!==d.i){[S.cells[d.i],S.cells[d.over]]=[S.cells[d.over],S.cells[d.i]];S.sel=d.over;}draw();return;}
