@@ -47,7 +47,7 @@ canvas#cv{display:block;touch-action:none;cursor:pointer;user-select:none;-webki
 .sheet{grid-area:sheet;background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);overflow:auto;height:clamp(176px,33dvh,290px);padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left))}
 @media(min-width:860px){.sheet{height:auto;border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .panel[hidden]{display:none}.panel{display:grid;gap:12px;align-content:start}
-.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:860px){.tabs{border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .tabs button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font-size:12px;min-height:56px}
 .tabs button svg{width:24px;height:24px}
@@ -71,6 +71,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .big{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .cell-tools[hidden]{display:none}.cell-tools{display:grid;gap:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
 .sec{font-size:14px;line-height:1.6;margin:0;padding-inline-start:1.2em}.sec li{margin:3px 0}
+.dsty{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:none}
+.dsty button{flex:0 0 92px;padding:4px 4px 6px;font-size:14px;display:grid;gap:4px;justify-items:center}
+.dsty canvas{width:80px;height:52px;border-radius:7px;display:block}
+input[type=date]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);flex:1}
+#dateOpts{display:grid;gap:12px}#dateOpts[hidden]{display:none}
+#dpos{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line)}
+#dpos button+button{border-left:0}
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;max-width:90%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:.92}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -120,11 +127,28 @@ dialog img{max-width:100%;max-height:62dvh;display:block;margin:10px auto}
       <input type="color" id="col" value="#ffffff" aria-label="自訂顏色">
     </div>
   </div>
+  <div class="panel" id="p-date" hidden>
+    <div class="dsty" id="dsty"></div>
+    <div id="dateOpts" hidden>
+      <div class="row"><input type="date" id="dval" aria-label="要印上的日期"><button id="dtoday">今天</button></div>
+      <label class="rng">大小<input type="range" id="dsize" min="3" max="12" step="0.1" value="5.5"><output id="dsizeO"></output></label>
+      <div class="row">
+        <span style="width:4.5em">顏色</span>
+        <button class="dsw sw" data-c="#ffffff" style="background:#fff" aria-label="日期白色"></button>
+        <button class="dsw sw" data-c="#111111" style="background:#111" aria-label="日期黑色"></button>
+        <button class="dsw sw" data-c="#ff8a1f" style="background:#ff8a1f" aria-label="日期橘色"></button>
+        <input type="color" id="dcol" value="#ffffff" aria-label="自訂日期顏色">
+      </div>
+      <p class="lbl">位置</p>
+      <div class="seg" id="dpos"></div>
+    </div>
+  </div>
 </div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-p="p-photo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>照片</button>
   <button role="tab" data-p="p-ratio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h10v12H4zM17 9h3v6h-3"/></svg>比例</button>
   <button role="tab" data-p="p-gap" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>間隔</button>
+  <button role="tab" data-p="p-date" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h4v17H3V4h4zM5 9v10h14V9zm2 2h4v4H7z"/></svg>日期</button>
 </nav>
 <dialog id="dlg">
   <strong>長按（手機）或右鍵（電腦）圖片 → 儲存圖片</strong>
@@ -180,6 +204,7 @@ function paint(c,W,H,preview){
       if(hot){c.save();c.strokeStyle='#e4002b';c.lineWidth=lw;rr(c,x+lw/2,y+lw/2,w-lw,h-lw,rad);c.stroke();c.restore();}
     }
   });
+  drawDate(c,W,H,D,Math.min(W,H)*(S.pad/100+.035));
   if(preview&&gs&&gs.type==='swap'){
     const cell=S.cells[gs.i],[, ,w,h]=R[gs.i],k=.55,gw=w*k,gh=h*k;
     c.save();c.globalAlpha=.88;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=16;
@@ -241,11 +266,11 @@ $('pickOne').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 function pickInto(i){target=i;S.sel=i;$('pickOne').click();}
 
 function segSel(box,b){for(const x of box.children)x.setAttribute('aria-pressed',x===b);}
-$('ratios').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ratio=+b.dataset.i;segSel($('ratios'),b);layoutCanvas();});
+$('ratios').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ratio=+b.dataset.i;segSel($('ratios'),b);syncDate();layoutCanvas();});
 $('layouts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.layout=b.dataset.l;segSel($('layouts'),b);draw();});
 for(const k of ['gap','pad','rad'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;draw();});
 $('col').addEventListener('input',e=>{S.color=e.target.value;draw();});
-document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{S.color=b.dataset.c;$('col').value=b.dataset.c;draw();}));
+document.querySelectorAll('.sw:not(.dsw)').forEach(b=>b.addEventListener('click',()=>{S.color=b.dataset.c;$('col').value=b.dataset.c;draw();}));
 $('zoom').addEventListener('input',e=>{const c=S.cells[S.sel];if(c){c.z=+e.target.value;draw();}});
 $('replace').addEventListener('click',()=>pickInto(S.sel));
 $('recenter').addEventListener('click',()=>{const c=S.cells[S.sel];if(c){c.z=1;c.ox=0;c.oy=0;draw();}});
@@ -253,6 +278,92 @@ $('remove').addEventListener('click',()=>{freeCell(S.cells[S.sel]);S.cells[S.sel
 $('clear').addEventListener('click',()=>{S.cells.forEach(freeCell);S.cells=[null,null,null,null];S.sel=-1;closeOut();toast('已清除，照片已從記憶體釋放');draw();});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of document.querySelectorAll('.tabs button')){const on=x===b;x.setAttribute('aria-selected',on);$(x.dataset.p).hidden=!on;}});
+
+// ---- 日期 ----
+const DSTY=[['none','不加',''],['film','底片','#ff8a1f'],['plain','簡約','#ffffff'],['tag','標籤','#ffffff'],['stamp','郵戳','#e4002b'],['mag','雜誌','#ffffff']];
+const DPOS=[['tl','左上'],['tc','中上'],['tr','右上'],['bl','左下'],['cc','正中央'],['br','右下']];
+const D={style:'none',color:'#ffffff',size:5.5,pos:'br',val:''}; // val 空白＝永遠用今天
+const p2=n=>String(n).padStart(2,'0');
+function ymd(){if(D.val)return D.val.split('-').map(Number);const n=new Date();return [n.getFullYear(),n.getMonth()+1,n.getDate()];}
+const SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
+function segText(c,t,u,paintIt){ // 自己畫七段數字，不需要載入字型
+  const w=.5*u,h=u,g=.07*u,L={a:[g,0,w-g,0],b:[w,g,w,h/2-g],c:[w,h/2+g,w,h-g],d:[g,h,w-g,h],e:[0,h/2+g,0,h-g],f:[0,g,0,h/2-g],g:[g,h/2,w-g,h/2]};
+  let x=0;
+  for(const ch of t){
+    if(ch===' '){x+=.4*u;continue;}
+    const lines=ch==="'"?[[.08*u,0,.02*u,.2*u]]:[...SEG[ch]].map(k=>L[k]);
+    if(paintIt)for(const l of lines){c.beginPath();c.moveTo(x+l[0],l[1]);c.lineTo(x+l[2],l[3]);c.stroke();}
+    x+=ch==="'"?.3*u:.74*u;
+  }
+  return x-.24*u;
+}
+function luma(hex){const n=parseInt(hex.slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114;}
+function drawDate(c,W,H,o,edge){
+  if(o.style==='none')return;
+  const [y,mo,da]=ymd(),wd=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(y,mo-1,da).getDay()];
+  const mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][mo-1];
+  const u=Math.min(W,H)*o.size/100,sans='"Helvetica Neue",Arial,sans-serif',serif='Georgia,"Times New Roman",serif';
+  const dot=`${y}.${p2(mo)}.${p2(da)}`;
+  const wid=(f,t)=>{c.font=f;return c.measureText(t).width;};
+  c.save();c.textBaseline='middle';c.textAlign='left';c.lineCap='round';
+  let w,h,go; // go() 以 (0,0) 為左上角作畫
+  const shade=()=>{c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=u*.25*sc;};
+  let sc=1;
+  if(o.style==='film'){
+    const t=`'${p2(y%100)} ${p2(mo)} ${p2(da)}`;w=segText(c,t,u,false)+.1*u;h=u;
+    go=()=>{c.transform(1,0,-.1,1,.1*u,0);c.strokeStyle=o.color;c.lineWidth=.12*u;c.shadowColor=o.color;c.shadowBlur=u*.3*sc;segText(c,t,u,true);};
+  }else if(o.style==='plain'){
+    const f=`700 ${u}px ${sans}`;w=wid(f,dot);h=u;
+    go=()=>{shade();c.font=f;c.fillStyle=o.color;c.fillText(dot,0,h/2);};
+  }else if(o.style==='tag'){
+    const f=`700 ${u*.8}px ${sans}`,t=`${dot}  ${wd}`;w=wid(f,t)+u*1.1;h=u*1.6;
+    const lum=luma(o.color);
+    go=()=>{c.fillStyle=o.color;rr(c,0,0,w,h,h*.25);c.fill();c.font=f;c.fillStyle=lum>140?'#111':'#fff';c.fillText(t,u*.55,h/2+u*.04);};
+  }else if(o.style==='stamp'){
+    w=h=u*4.4;
+    go=()=>{c.translate(w/2,h/2);c.rotate(-.2);c.strokeStyle=c.fillStyle=o.color;c.textAlign='center';
+      c.lineWidth=u*.13;c.beginPath();c.arc(0,0,w*.47,0,7);c.stroke();
+      c.lineWidth=u*.06;c.beginPath();c.arc(0,0,w*.41,0,7);c.stroke();
+      for(const s of [-1,1]){c.beginPath();c.moveTo(-w*.35,s*u*.68);c.lineTo(w*.35,s*u*.68);c.stroke();}
+      c.font=`700 ${u}px ${sans}`;c.fillText(`${p2(mo)}.${p2(da)}`,0,u*.04);
+      c.font=`700 ${u*.56}px ${sans}`;c.fillText(y,0,-u*1.12);c.fillText(wd,0,u*1.16);};
+  }else{
+    const f1=`400 ${u*2.2}px ${serif}`,f2=`700 ${u*.72}px ${sans}`,f3=`400 ${u*.72}px ${sans}`,t=p2(da),a=wid(f1,t),b=Math.max(wid(f2,mon),wid(f3,String(y)));
+    w=a+u*.8+b;h=u*1.9;
+    go=()=>{shade();c.fillStyle=c.strokeStyle=o.color;c.font=f1;c.fillText(t,0,h/2);
+      c.lineWidth=Math.max(1,u*.05);c.beginPath();c.moveTo(a+u*.4,h*.12);c.lineTo(a+u*.4,h*.88);c.stroke();
+      c.font=f2;c.fillText(mon,a+u*.8,h*.3);c.font=f3;c.fillText(y,a+u*.8,h*.74);};
+  }
+  sc=Math.min(1,(W-2*edge)/w,(H-2*edge)/h); // 太大就縮到放得下
+  const bw=w*sc,bh=h*sc,p=o.pos;
+  c.translate(p[1]==='l'?edge:p[1]==='r'?W-edge-bw:(W-bw)/2,p[0]==='t'?edge:p[0]==='b'?H-edge-bh:(H-bh)/2);
+  // 畫布陰影不會跟著 transform 縮放，所以預覽要乘上螢幕倍率
+  sc*=Math.hypot(c.getTransform().a,c.getTransform().b);
+  const k=bw/w;c.scale(k,k);
+  if(p[1]==='c'&&!o.chip&&o.style!=='tag'&&o.style!=='stamp'){ // 置中會壓到間隔線，墊一塊反差底色才看得清楚
+    c.fillStyle=luma(o.color)>110?'rgba(0,0,0,.62)':'rgba(255,255,255,.78)';rr(c,-.45*u,-.35*u,w+.9*u,h+.7*u,.3*u);c.fill();}
+  go();c.restore();
+}
+$('dsty').innerHTML=DSTY.map(s=>`<button data-s="${s[0]}" aria-pressed="${s[0]===D.style}"><canvas width="240" height="156"></canvas>${s[1]}</button>`).join('');
+$('dpos').innerHTML=DPOS.map(p=>`<button data-v="${p[0]}" aria-pressed="${p[0]===D.pos}">${p[1]}</button>`).join('');
+function syncDate(){
+  const [y,mo,da]=ymd();$('dval').value=`${y}-${p2(mo)}-${p2(da)}`;$('dcol').value=D.color;
+  $('dateOpts').hidden=D.style==='none';$('dsizeO').textContent=Math.round(Math.min(...outSize())*D.size/100)+' px';
+  DSTY.forEach((s,i)=>{const b=$('dsty').children[i],c=b.firstChild.getContext('2d');b.setAttribute('aria-pressed',s[0]===D.style);
+    c.fillStyle='#5d6b73';c.fillRect(0,0,240,156);
+    if(s[0]==='none'){c.strokeStyle='#fff';c.lineWidth=8;c.beginPath();c.arc(120,78,34,0,7);c.moveTo(96,102);c.lineTo(144,54);c.stroke();}
+    else drawDate(c,240,156,{style:s[0],color:s[0]===D.style?D.color:s[2],size:30,pos:'cc',chip:true},16);});
+}
+function dateChanged(){syncDate();draw();}
+$('dsty').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=DSTY.find(x=>x[0]===b.dataset.s);
+  if(s[0]!==D.style){D.style=s[0];if(s[2])D.color=s[2];}dateChanged();b.scrollIntoView({block:'nearest',inline:'nearest'});});
+$('dpos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.pos=b.dataset.v;segSel($('dpos'),b);draw();});
+$('dval').addEventListener('change',e=>{D.val=e.target.value;dateChanged();});
+$('dtoday').addEventListener('click',()=>{D.val='';dateChanged();});
+$('dsize').addEventListener('input',e=>{D.size=+e.target.value;$('dsizeO').textContent=Math.round(Math.min(...outSize())*D.size/100)+' px';draw();});
+$('dcol').addEventListener('input',e=>{D.color=e.target.value;dateChanged();});
+document.querySelectorAll('.dsw').forEach(b=>b.addEventListener('click',()=>{D.color=b.dataset.c;dateChanged();}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dateChanged();}); // 隔天再打開會換成新的今天
 
 function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function hitAt(x,y){return rects(CW,CH).findIndex(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);}
@@ -309,7 +420,7 @@ $('save').addEventListener('click',async()=>{
 });
 
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-layoutCanvas();
+syncDate();layoutCanvas();
 }
 </script>
 </body>
