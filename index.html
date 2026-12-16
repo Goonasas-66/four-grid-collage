@@ -48,7 +48,7 @@ canvas#cv{display:block;touch-action:none;cursor:pointer;user-select:none;-webki
 .sheet{grid-area:sheet;background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);overflow:auto;height:clamp(176px,33dvh,290px);padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left))}
 @media(min-width:860px){.sheet{height:auto;border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .panel[hidden]{display:none}.panel{display:grid;gap:12px;align-content:start}
-.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bar);border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-bottom:env(safe-area-inset-bottom)}
 @media(min-width:860px){.tabs{border-left:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}}
 .tabs button{border:0;background:none;color:var(--mut);display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font-size:12px;min-height:56px}
 .tabs button svg{width:24px;height:24px}
@@ -100,18 +100,46 @@ body.empty .start{grid-area:start;display:flex;flex-direction:column;align-items
 .cal-cells i{display:block;aspect-ratio:1;background:#e3eae6}
 .start p{margin:0;font-size:17px}
 .start .btn{width:min(100%,380px);min-height:54px;font-size:18px;flex:none;margin-top:-6px}
+#sty{display:flex;gap:10px;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:none}
+#sty button{flex:none;padding:6px 6px 7px;font-size:14px;display:grid;gap:5px;justify-items:center;line-height:1.3}
+#sty canvas{display:block;height:116px}
+/* 第一次使用的手勢示範 */
+#tut{border:0;padding:22px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));width:100vw;max-width:none;margin:auto 0 0;background:var(--bar);color:var(--ink)}
+#tut::backdrop{background:rgba(6,18,13,.6)}
+#tut h2{font-size:20px;line-height:1.3;margin:0 0 16px;font-weight:800}
+#tut ul{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#tut li{display:grid;gap:8px;justify-items:center;align-content:start;text-align:center;font-size:14px;line-height:1.4}
+#tut .btn{width:100%;min-height:50px}
+.demo{position:relative;width:88px;height:88px;background:var(--soft);overflow:hidden}
+.demo b,.demo i{position:absolute;display:block}
+.demo .sq{width:42px;height:42px;background:#8fb5a5}.demo .sq.r{background:#e01f2d}
+.demo .hill{width:150px;height:88px;left:-31px;top:0;background:radial-gradient(circle at 75px 100px,#0b6b4c 52px,transparent 53px),radial-gradient(circle at 100px 30px,#e01f2d 11px,transparent 12px),#cfe0d8}
+.demo .f{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(20,32,27,.75);border:2px solid #fff}
+.d1 .hill{animation:pan 2.6s ease-in-out infinite}.d1 .f{left:44px;top:56px;animation:pan 2.6s ease-in-out infinite}
+@keyframes pan{0%,12%{transform:translateX(-24px)}50%,62%{transform:translateX(24px)}100%{transform:translateX(-24px)}}
+.d2 .m{left:0;top:0;z-index:1;animation:lift 3.2s ease-in-out infinite}.d2 .o{left:46px;top:46px;animation:back 3.2s ease-in-out infinite}
+.d2 .f{left:21px;top:21px;z-index:2;animation:hold 3.2s ease-in-out infinite}
+@keyframes lift{0%,14%{transform:none}30%{transform:scale(.86)}62%{transform:translate(46px,46px) scale(.86)}72%,94%{transform:translate(46px,46px)}100%{transform:none}}
+@keyframes back{0%,60%{transform:none}72%,94%{transform:translate(-46px,-46px)}100%{transform:none}}
+@keyframes hold{0%{opacity:0}6%,14%{opacity:1;transform:none}30%{opacity:1;transform:scale(1.35)}62%{opacity:1;transform:translate(46px,46px) scale(1.35)}72%,100%{opacity:0;transform:translate(46px,46px)}}
+.d3 .hill{animation:zoom 2.6s ease-in-out infinite}.d3 .f{left:44px;top:44px;animation:pa 2.6s ease-in-out infinite}.d3 .f+.f{animation-name:pb}
+@keyframes zoom{0%,12%,100%{transform:none}50%,66%{transform:scale(1.7)}}
+@keyframes pa{0%,12%,100%{transform:translate(-11px,11px)}50%,66%{transform:translate(-29px,29px)}}
+@keyframes pb{0%,12%,100%{transform:translate(11px,-11px)}50%,66%{transform:translate(29px,-29px)}}
+@media(prefers-reduced-motion:reduce){.demo *{animation:none!important}.d3 .f{transform:translate(-22px,22px)}.d3 .f+.f{transform:translate(22px,-22px)}}
+@media(min-width:860px){#tut{width:440px;margin:auto;border-radius:8px}}
 /* 完成 */
-dialog{border:0;background:var(--soft);color:var(--ink);padding:0;width:100vw;height:100dvh;max-width:none;max-height:none}
-dialog::backdrop{background:rgba(6,18,13,.7)}
-dialog[open]{display:flex;flex-direction:column;align-items:center;gap:14px;
+#dlg{border:0;background:var(--soft);color:var(--ink);padding:0;width:100vw;height:100dvh;max-width:none;max-height:none}
+#dlg::backdrop{background:rgba(6,18,13,.7)}
+#dlg[open]{display:flex;flex-direction:column;align-items:center;gap:14px;
   padding:calc(22px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
-dialog h2{font-size:26px;line-height:1.3;margin:0;font-weight:800}
-dialog p{margin:-8px 0 0;color:var(--mut);text-align:center}
+#dlg h2{font-size:26px;line-height:1.3;margin:0;font-weight:800}
+#dlg p{margin:-8px 0 0;color:var(--mut);text-align:center}
 .out{flex:1;min-height:0;width:100%;display:grid;place-items:center;grid-template-rows:minmax(0,1fr)}
-dialog img{max-width:100%;max-height:100%;display:block}
+#dlg img{max-width:100%;max-height:100%;display:block}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,400px);flex:none}
 .acts .btn{background:var(--bar);display:grid;place-items:center;text-decoration:none}.acts [hidden]{display:none}.acts .wide{grid-column:1/-1;min-height:52px}
-@media(min-width:860px){dialog{width:min(92vw,620px);height:min(92dvh,820px);border-radius:16px}}
+@media(min-width:860px){#dlg{width:min(92vw,620px);height:min(92dvh,820px);border-radius:16px}}
 </style>
 </head>
 <body class="empty">
@@ -137,13 +165,14 @@ dialog img{max-width:100%;max-height:100%;display:block}
       <button class="big" id="repick">重選 4 張</button>
       <button id="clear">清除</button>
     </div>
-    <p class="lbl">拖照片可以調位置，長按再拖可以換順序，雙指可以放大。</p>
+    <div class="row"><p class="lbl" style="flex:1;margin:0">拖、長按、雙指都可以直接在圖上操作。</p><button id="tutOpen">看示範</button></div>
     <div class="cell-tools" id="cellTools" hidden>
       <p class="lbl" id="cellTitle">選取的格子</p>
       <label class="rng">縮放<input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><output id="zoomO"></output></label>
       <div class="row"><button id="replace">換照片</button><button id="recenter">還原</button><button id="remove">移除</button></div>
     </div>
   </div>
+  <div class="panel" id="p-style" hidden><div id="sty"></div></div>
   <div class="panel" id="p-ratio" hidden>
     <p class="lbl">比例</p>
     <div class="seg" id="ratios"></div>
@@ -182,6 +211,7 @@ dialog img{max-width:100%;max-height:100%;display:block}
 </div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-p="p-photo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>照片</button>
+  <button role="tab" data-p="p-style" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h12v4h6v14H9v-4H3zm2 2v10h4V7h4V5zm6 4v10h8V9z"/></svg>風格</button>
   <button role="tab" data-p="p-ratio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h10v12H4zM17 9h3v6h-3"/></svg>比例</button>
   <button role="tab" data-p="p-gap" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>間隔</button>
   <button role="tab" data-p="p-date" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h4v17H3V4h4zM5 9v10h14V9zm2 2h4v4H7z"/></svg>日期</button>
@@ -189,6 +219,15 @@ dialog img{max-width:100%;max-height:100%;display:block}
 <div id="toast" role="status"></div>
 <input type="file" id="pick" accept="image/*" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="pickOne" accept="image/*" tabindex="-1" aria-hidden="true">
+<dialog id="tut" aria-labelledby="tutT">
+  <h2 id="tutT">直接在圖上動手</h2>
+  <ul>
+    <li><div class="demo d1" aria-hidden="true"><b class="hill"></b><i class="f"></i></div>拖照片<br>調位置</li>
+    <li><div class="demo d2" aria-hidden="true"><b class="sq m r"></b><b class="sq" style="left:46px;top:0"></b><b class="sq" style="left:0;top:46px"></b><b class="sq o"></b><i class="f"></i></div>長按再拖<br>換順序</li>
+    <li><div class="demo d3" aria-hidden="true"><b class="hill"></b><i class="f"></i><i class="f"></i></div>雙指張開<br>放大</li>
+  </ul>
+  <button class="btn primary" id="tutOk">知道了</button>
+</dialog>
 <dialog id="dlg" aria-labelledby="outT">
   <h2 id="outT"></h2>
   <p id="outP"></p>
@@ -238,8 +277,8 @@ function paint(c,W,H,preview){
       drawCell(c,cell,x,y,w,h,rad);
       if(preview&&gs&&gs.type==='swap'&&gs.i===i){c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(255,255,255,.6)';c.fill();c.restore();}
     }else if(preview){
-      c.save();rr(c,x,y,w,h,rad);c.fillStyle='rgba(128,128,128,.18)';c.fill();
-      c.fillStyle='rgba(128,128,128,.9)';const f=Math.max(14,Math.min(w,h)*.1);
+      c.save();rr(c,x,y,w,h,rad);const lt=luma(S.color)>140;c.fillStyle=lt?'rgba(20,32,27,.1)':'rgba(255,255,255,.16)';c.fill();
+      c.fillStyle=lt?'rgba(20,32,27,.65)':'rgba(255,255,255,.9)';const f=Math.max(14,Math.min(w,h)*.1);
       c.font=`700 ${f*1.4}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';
       c.fillText('+',x+w/2,y+h/2-f*.6);c.font=`${Math.max(12,f*.5)}px system-ui,sans-serif`;c.fillText(`第 ${i+1} 格`,x+w/2,y+h/2+f*.7);c.restore();
     }
@@ -269,7 +308,7 @@ function layoutCanvas(){
   cv.style.width=CW+'px';cv.style.height=CH+'px';cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);
   drawNow();
 }
-function drawNow(){cancelAnimationFrame(raf);raf=0;const d=cv.width/CW;ctx.setTransform(d,0,0,d,0,0);paint(ctx,CW,CH,true);syncUI();}
+function drawNow(){cancelAnimationFrame(raf);raf=0;const d=cv.width/CW;ctx.setTransform(d,0,0,d,0,0);paint(ctx,CW,CH,true);syncUI();if(!gs){drawStyles();saveSoon();}}
 function draw(){if(!raf)raf=requestAnimationFrame(drawNow);} // 手指移動時每個畫面只重畫一次
 function outSize(){const [,rw,rh]=RATIOS[S.ratio],L=3000;return rw>=rh?[L,Math.round(L*rh/rw)]:[Math.round(L*rw/rh),L];}
 function syncUI(){
@@ -295,11 +334,13 @@ async function load(file){
   if(src.close)src.close();
   try{const b=await createImageBitmap(c);c.width=c.height=0;return b;}catch(e){return c;}
 }
-function freeCell(c){if(!c||!c.img)return;if(c.img.close)c.img.close();else if(c.img.getContext)c.img.width=0;}
+function thumb(img){const k=Math.min(1,320/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c;} // 給風格預覽用的小圖，換風格才不會卡
+function freeCell(c){if(!c||!c.img)return;c.th.width=0;if(c.img.close)c.img.close();else if(c.img.getContext)c.img.width=0;}
 async function place(files,idxs){
   let bad=0;if(files.length>1&&S.cells.some(Boolean))toast('讀取中…');
   for(let n=0;n<files.length&&n<idxs.length;n++){const i=idxs[n];
-    try{const img=await load(files[n]);freeCell(S.cells[i]);S.cells[i]={img,z:1,ox:0,oy:0};}catch(e){bad++;}
+    try{const img=await load(files[n]);freeCell(S.cells[i]);S.cells[i]={img,th:thumb(img),z:1,ox:0,oy:0};}catch(e){bad++;}
   }
   draw();
   return bad;
@@ -311,9 +352,10 @@ $('pick').addEventListener('change',async e=>{const fs=[...e.target.files].slice
   const empty=[0,1,2,3].filter(i=>!S.cells[i]),st=S.sel>=0?S.sel:0,filled=[0,1,2,3].map(k=>(st+k)%4).filter(i=>S.cells[i]);
   const idxs=fs.length>=4?[0,1,2,3]:[...empty,...filled];
   $('startPick').disabled=true;$('startPick').textContent='讀取中…';
-  const bad=await place(fs,idxs);
+  const first=!S.cells.some(Boolean),bad=await place(fs,idxs);
   $('startPick').disabled=false;$('startPick').textContent='選照片';
-  toast(bad?`有 ${bad} 張讀不到（HEIC 請先轉成 JPG）`:total>4?`選了 ${total} 張，只用前 4 張`:'拖照片可以調位置，長按再拖可以換順序');});
+  toast(bad?`有 ${bad} 張讀不到（HEIC 請先轉成 JPG）`:total>4?`選了 ${total} 張，只用前 4 張`:'');
+  if(first&&S.cells.some(Boolean)){showTab('p-style');if(!store.get().seen)openTut();}});
 $('pickOne').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f&&await place([f],[target]))toast('這張讀不到，請換 JPG 或 PNG');});
 function pickInto(i){target=i;S.sel=i;$('pickOne').click();}
 
@@ -329,8 +371,54 @@ $('recenter').addEventListener('click',()=>{const c=S.cells[S.sel];if(c){c.z=1;c
 $('remove').addEventListener('click',()=>{freeCell(S.cells[S.sel]);S.cells[S.sel]=null;S.sel=-1;draw();});
 function reset(){S.cells.forEach(freeCell);S.cells=[null,null,null,null];S.sel=-1;closeOut();draw();}
 $('clear').addEventListener('click',reset);
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  for(const x of document.querySelectorAll('.tabs button')){const on=x===b;x.setAttribute('aria-selected',on);$(x.dataset.p).hidden=!on;}});
+function showTab(id){for(const x of document.querySelectorAll('.tabs button')){const on=x.dataset.p===id;x.setAttribute('aria-selected',on);$(x.dataset.p).hidden=!on;}drawStyles();}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.p);});
+
+// ---- 記住設定：只存比例、間隔、日期樣式這些選項，不存照片 ----
+const store={get(){try{return JSON.parse(localStorage.getItem('sigeri'))||{};}catch(e){return {};}},
+  set(o){try{localStorage.setItem('sigeri',JSON.stringify({...store.get(),...o}));}catch(e){}}};
+let saveT=0;
+function saveNow(){clearTimeout(saveT);saveT=0;const {ratio,layout,gap,pad,rad,color}=S,{style,color:dc,size,rot,pos,at}=D;store.set({s:{ratio,layout,gap,pad,rad,color},d:{style,color:dc,size,rot,pos,at}});}
+function saveSoon(){if(!saveT)saveT=setTimeout(saveNow,500);}
+window.addEventListener('pagehide',()=>{if(saveT)saveNow();});
+function restore(){ // 每一項都檢查過才用，存檔壞掉就用預設值
+  const {s,d}=store.get(),num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,hex=v=>/^#[0-9a-f]{6}$/i.test(v);
+  if(s){if(Number.isInteger(s.ratio)&&RATIOS[s.ratio])S.ratio=s.ratio;if(LAYOUTS.some(l=>l[0]===s.layout))S.layout=s.layout;
+    for(const k of ['gap','pad','rad'])if(num(s[k],0,10))S[k]=s[k];if(hex(s.color))S.color=s.color;}
+  if(d){if(DSTY.some(x=>x[0]===d.style))D.style=d.style;if(hex(d.color))D.color=d.color;if(num(d.size,3,12))D.size=d.size;if(num(d.rot,-180,180))D.rot=d.rot;
+    if(DPOS.some(x=>x[0]===d.pos))D.pos=d.pos;if(Array.isArray(d.at)&&d.at.length===2&&d.at.every(v=>num(v,0,1)))D.at=d.at;}
+}
+function syncControls(){
+  segSel($('ratios'),$('ratios').children[S.ratio]);segSel($('layouts'),$('layouts').children[LAYOUTS.findIndex(l=>l[0]===S.layout)]);
+  for(const k of ['gap','pad','rad'])$(k).value=S[k];$('col').value=S.color;
+  segSel($('dpos'),D.at?null:$('dpos').children[DPOS.findIndex(p=>p[0]===D.pos)]);syncDate();
+}
+
+// ---- 一鍵風格 ----
+const STY=[
+  ['極簡',{gap:1.5,pad:1.5,rad:0,color:'#ffffff'},{style:'none'}],
+  ['底片',{gap:1,pad:3.5,rad:0,color:'#111111'},{style:'film',color:'#ff8a1f',size:4.5,pos:'br'}],
+  ['雜誌',{gap:.8,pad:6,rad:0,color:'#ffffff'},{style:'mag',color:'#ffffff',size:6.5,pos:'bl'}],
+  ['郵戳',{gap:2,pad:4.5,rad:0,color:'#f3ebdd'},{style:'stamp',color:'#e4002b',size:5.5,pos:'br'}],
+  ['便當',{gap:2.5,pad:3,rad:4,color:'#0b6b4c'},{style:'tag',color:'#ffffff',size:4.5,pos:'cc'}],
+  ['滿版',{gap:0,pad:0,rad:0,color:'#ffffff'},{style:'plain',color:'#ffffff',size:5,pos:'br'}],
+];
+$('sty').innerHTML=STY.map((t,i)=>`<button data-i="${i}" aria-pressed="false"><canvas></canvas>${t[0]}</button>`).join('');
+function useStyle(t){Object.assign(S,t[1]);Object.assign(D,{at:null,rot:0},t[2]);}
+function isStyle(t){const same=(o,p)=>Object.keys(p).every(k=>o[k]===p[k]);return same(S,t[1])&&same(D,t[2])&&(D.style==='none'||(!D.at&&!D.rot));}
+function drawStyles(){ // 用你自己的照片畫每一種風格的小預覽
+  if($('p-style').hidden||!S.cells.some(Boolean))return;
+  const [,rw,rh]=RATIOS[S.ratio],h=260,w=Math.round(h*rw/rh),s0={...S},d0={...D},on=STY.map(isStyle);
+  try{S.cells=S.cells.map(c=>c&&{...c,img:c.th});
+    STY.forEach((t,i)=>{const b=$('sty').children[i],c=b.firstChild;b.setAttribute('aria-pressed',on[i]);c.width=w;c.height=h;useStyle(t);paint(c.getContext('2d'),w,h,false);});
+  }finally{Object.assign(S,s0);Object.assign(D,d0);}
+}
+$('sty').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;useStyle(STY[b.dataset.i]);S.sel=-1;syncControls();draw();b.scrollIntoView({block:'nearest',inline:'nearest'});});
+
+function openTut(){if(!$('tut').open)$('tut').showModal();}
+$('tutOpen').addEventListener('click',openTut);
+$('tutOk').addEventListener('click',()=>$('tut').close());
+$('tut').addEventListener('close',()=>store.set({seen:1}));
 
 // ---- 日期 ----
 const DSTY=[['none','不加',''],['film','底片','#ff8a1f'],['plain','簡約','#ffffff'],['tag','標籤','#ffffff'],['stamp','郵戳','#e4002b'],['mag','雜誌','#ffffff']];
@@ -509,7 +597,7 @@ $('again').addEventListener('click',reset);
 
 function showOut(blob,name){closeOut();outURL=URL.createObjectURL(blob);$('outImg').src=outURL;const a=$('dlA');a.href=outURL;a.download=name;}
 $('shareAgain').addEventListener('click',async()=>{if(!outFile)return;try{await navigator.share({files:[outFile]});}catch(err){if(err&&err.name!=='AbortError'){$('outP').textContent='這台裝置無法分享，請長按圖片儲存。';$('outP').hidden=false;}}});
-$('save').addEventListener('click',async()=>{
+async function save(){
   const [W,H]=outSize();
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;paint(oc.getContext('2d'),W,H,false);
   const blob=await new Promise(r=>oc.toBlob(r,'image/jpeg',.92));oc.width=oc.height=0;
@@ -528,10 +616,12 @@ $('save').addEventListener('click',async()=>{
   $('outT').textContent=how==='hold'?'做好了':'完成了';
   $('outP').textContent=how==='down'?'已下載 '+name:how==='hold'?'長按圖片，就能存到相簿。':'';
   $('outP').hidden=!$('outP').textContent;$('dlg').showModal();
-});
+}
+$('save').addEventListener('click',async()=>{const b=$('save');b.disabled=true;b.textContent='處理中…';
+  try{await save();}finally{b.disabled=false;b.textContent='儲存';}});
 
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-syncDate();drawStart();layoutCanvas();
+restore();syncControls();drawStart();layoutCanvas();
 }
 </script>
 </body>
